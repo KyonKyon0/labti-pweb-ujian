@@ -1,0 +1,6 @@
+kampustrack/config/db_local.php
+*.env
+.env*
+*.key
+*.pem
+*.tar.gz
