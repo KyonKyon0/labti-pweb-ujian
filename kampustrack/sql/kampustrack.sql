@@ -1,4 +1,4 @@
--- KampusTrack — Skema Database (4 Tabel Berelasi)
+-- KampusTrack — Skema Database (3 Tabel Berelasi)
 -- Engine: InnoDB | Charset: utf8mb4
 
 CREATE DATABASE IF NOT EXISTS kampustrack
@@ -40,19 +40,6 @@ CREATE TABLE IF NOT EXISTS tugas (
         ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Tabel catatan (Relasi ke mata_kuliah)
-CREATE TABLE IF NOT EXISTS catatan (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    id_mk INT UNSIGNED NOT NULL,
-    judul VARCHAR(150) NOT NULL,
-    isi TEXT NOT NULL,
-    tanggal_dibuat DATE NOT NULL,
-    CONSTRAINT fk_catatan_mk
-        FOREIGN KEY (id_mk) REFERENCES mata_kuliah(id)
-        ON DELETE CASCADE
-        ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- Akun login default: OSHAN
 INSERT INTO users (username, password_hash, nama_lengkap)
 VALUES ('OSHAN', '$2y$10$dMVZbCnzEamuiHBCZZeHue5.dtF7Ra486vS6xV/ZpAtQvZMfbRNHC', 'OSHAN')
@@ -88,16 +75,3 @@ SELECT mk.id, 'Subnetting VLSM Lab 4', 'Hitung pembagian IP untuk 4 subnet kampu
 FROM mata_kuliah mk
 WHERE mk.kode_mk = 'IF303'
   AND NOT EXISTS (SELECT 1 FROM tugas WHERE judul_tugas = 'Subnetting VLSM Lab 4');
-
--- Data contoh catatan
-INSERT INTO catatan (id_mk, judul, isi, tanggal_dibuat)
-SELECT mk.id, 'Ringkasan Prepared Statement PHP', 'Selalu gunakan mysqli_prepare dan mysqli_stmt_bind_param untuk mencegah SQL injection.', CURDATE()
-FROM mata_kuliah mk
-WHERE mk.kode_mk = 'IF301'
-  AND NOT EXISTS (SELECT 1 FROM catatan LIMIT 1);
-
-INSERT INTO catatan (id_mk, judul, isi, tanggal_dibuat)
-SELECT mk.id, 'Foreign Key ON DELETE CASCADE', 'Jika baris induk di mata_kuliah dihapus, seluruh tugas dan catatan yang merujuknya otomatis ikut terhapus.', CURDATE()
-FROM mata_kuliah mk
-WHERE mk.kode_mk = 'IF302'
-  AND NOT EXISTS (SELECT 1 FROM catatan WHERE judul = 'Foreign Key ON DELETE CASCADE');

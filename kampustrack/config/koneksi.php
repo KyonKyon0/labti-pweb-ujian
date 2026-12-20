@@ -1,24 +1,32 @@
 <?php
-// Koneksi MySQL (mysqli) — mendukung lokal XAMPP, server produksi, atau SSH tunnel.
-// Prioritas konfigurasi: file config/db_local.php (tidak di-commit ke Git) -> env var -> default XAMPP.
+// Koneksi MySQL (mysqli) — mendukung 2 server DB dari config/db_local.php
+if (session_status() === PHP_SESSION_NONE) session_start();
 
-$localConfig = __DIR__ . '/db_local.php';
-if (file_exists($localConfig)) {
-    require_once $localConfig;
+$DB_PROFILES = [];
+if (file_exists(__DIR__ . '/db_local.php')) require_once __DIR__ . '/db_local.php';
+if (empty($DB_PROFILES)) {
+    $DB_PROFILES = ['default' => ['label' => 'Lokal', 'host' => '127.0.0.1', 'port' => 3306, 'name' => 'kampustrack', 'user' => 'root', 'pass' => '']];
 }
 
-$DB_HOST = defined('DB_HOST') ? DB_HOST : (getenv('DB_HOST') ?: '127.0.0.1');
-$DB_PORT = defined('DB_PORT') ? (int) DB_PORT : (int) (getenv('DB_PORT') ?: 3306);
-$DB_NAME = defined('DB_NAME') ? DB_NAME : (getenv('DB_NAME') ?: 'kampustrack');
-$DB_USER = defined('DB_USER') ? DB_USER : (getenv('DB_USER') ?: 'root');
-$DB_PASS = defined('DB_PASS') ? DB_PASS : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
-
-mysqli_report(MYSQLI_REPORT_OFF);
-$conn = @mysqli_connect($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME, $DB_PORT);
-
-if (!$conn) {
-    http_response_code(500);
-    die('Koneksi database gagal: ' . htmlspecialchars(mysqli_connect_error(), ENT_QUOTES, 'UTF-8'));
+function connect_db(string $key, array $profiles): array
+{
+    if (!isset($profiles[$key])) return [null, 'Server database tidak ditemukan.'];
+    $cfg = $profiles[$key];
+    if (empty($cfg['host']) || str_starts_with($cfg['host'], 'GANTI_')) {
+        return [null, 'Database "' . $cfg['label'] . '" belum dikonfigurasi.'];
+    }
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $conn = @mysqli_connect($cfg['host'], $cfg['user'], $cfg['pass'], $cfg['name'], (int) ($cfg['port'] ?? 3306));
+    if (!$conn) return [null, 'Koneksi gagal: ' . mysqli_connect_error()];
+    mysqli_set_charset($conn, 'utf8mb4');
+    return [$conn, ''];
 }
 
-mysqli_set_charset($conn, 'utf8mb4');
+$activeProfile = $_SESSION['db_profile'] ?? array_key_first($DB_PROFILES);
+if (!isset($DB_PROFILES[$activeProfile])) $activeProfile = array_key_first($DB_PROFILES);
+
+$conn = null;
+if (empty($SKIP_AUTO_CONNECT)) {
+    [$conn, $err] = connect_db($activeProfile, $DB_PROFILES);
+    if (!$conn) die(htmlspecialchars($err, ENT_QUOTES, 'UTF-8'));
+}
